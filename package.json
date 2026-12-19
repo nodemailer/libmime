@@ -75,11 +75,11 @@
         "eslint": "10.17.0",
         "eslint-config-prettier": "10.2.0",
         "globals": "17.15.0",
-        "nodemailer": "10.6.7",
-        "prettier": "3.10.2",
+        "nodemailer": "10.6.8",
+        "prettier": "3.10.3",
         "tsx": "4.23.16",
         "typescript": "6.0.3",
-        "typescript-eslint": "8.75.0"
+        "typescript-eslint": "8.76.0"
     },
     "engines": {
         "node": ">=20.0.0"
