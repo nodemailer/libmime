@@ -75,7 +75,7 @@
         "eslint": "10.17.0",
         "eslint-config-prettier": "10.2.0",
         "globals": "17.15.0",
-        "nodemailer": "10.6.8",
+        "nodemailer": "10.6.10",
         "prettier": "3.10.3",
         "tsx": "4.23.16",
         "typescript": "6.0.3",
