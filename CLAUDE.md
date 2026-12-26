@@ -16,13 +16,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture
 
-`libmime` is a small MIME utility library used by Nodemailer, mailparser, ImapFlow and EmailEngine. It is written in TypeScript under `src/` and published as a dual package: ES modules in `dist/esm/` and CommonJS in `dist/cjs/`, each with type declarations. Node.js 20 or newer (`engines.node`).
+`libmime` is a small MIME utility library used by mailsplit, mailparser, ImapFlow, WildDuck and EmailEngine (Nodemailer uses it only in its tests). It is written in TypeScript under `src/` and published as a dual package: ES modules in `dist/esm/` and CommonJS in `dist/cjs/`, each with type declarations. Node.js 20 or newer (`engines.node`).
 
-`src/libmime.ts` is the entry point: the `Libmime` class (`isPlainText`, `encodeWord(s)`, `decodeWord(s)`, `foldLines`, `encodeFlowed`/`decodeFlowed`, `decodeHeader(s)`, `parseHeaderValue`, `buildHeaderValue`, `buildHeaderParam`, `detectExtension`, `detectMimeType`, `splitMimeEncodedString`, `safeEncodeURIComponent`, ...). The default export is a shared instance with the class attached as `.Libmime`, the same shape the pre-TypeScript `module.exports = new Libmime(); module.exports.Libmime = Libmime` had. Public types live in `src/types.ts`, are re-exported from the entry point, and are also members of a type-only namespace merged with the default export (`libmime.StructuredHeader`, the layout of `@types/libmime`).
+`src/libmime.ts` is the entry point: the `Libmime` class (`isPlainText`, `createDecodeStream`, `encodeWord(s)`, `decodeWord(s)`, `foldLines`, `encodeFlowed`/`decodeFlowed`, `decodeHeader(s)`, `parseHeaderValue`, `buildHeaderValue`, `buildHeaderParam`, `detectExtension`, `detectMimeType`, `splitMimeEncodedString`, `safeEncodeURIComponent`, ...). The default export is a shared instance with the class attached as `.Libmime`, the same shape the pre-TypeScript `module.exports = new Libmime(); module.exports.Libmime = Libmime` had. Public types live in `src/types.ts`, are re-exported from the entry point, and are also members of a type-only namespace merged with the default export (`libmime.StructuredHeader`, the layout of `@types/libmime`).
 
 The other modules:
 
-- `src/charset.ts` - encode/decode between Buffers and strings via `iconv-lite`, with a Japanese-encoding fast path through `encoding-japanese`. `normalizeCharset` is the canonical place where charset aliases are resolved. Named exports plus a default export object of the same functions.
+- `src/charset.ts` - encode/decode between Buffers and strings via `iconv-lite`, with the Japanese encodings going through `encoding-japanese` first. `createDecodeStream()` / `DecodeStream` is the streaming form that mailparser decodes message bodies with; its output must equal `decode()` of the whole input however the input is split. UTF-7, base64 and hex are refused as charsets on purpose (UTF-7 can smuggle markup past filters) and decoded as UTF-8. `normalizeCharset` is the canonical place where charset aliases are resolved. Named exports plus a default export object of the same functions.
 - `src/charsets.ts` - the charset alias table (default export only). `src/get-charset-name.ts` lists the charsets natively supported by Node's ICU build (`iso-8859-16` is intentionally absent); not used internally, kept for `libmime/lib/get-charset-name` deep imports.
 - `src/mimetypes.ts` - MIME type to extension (`list`) and extension to MIME type (`extensions`) tables backing `detectExtension`/`detectMimeType`. Default fallback is `application/octet-stream` / `bin`. Keys are kept in alphabetical order.
 
@@ -37,16 +37,16 @@ Production dependencies are intentionally minimal: `iconv-lite`, `encoding-japan
 
 ## Platform constraints
 
-Both rules come from EmailEngine, which ships as a `@yao-pkg/pkg` binary: pkg snapshots a CommonJS module graph and cannot load ES modules.
+The CommonJS rule comes from EmailEngine, which ships as a `@yao-pkg/pkg` binary: pkg snapshots a CommonJS module graph and cannot load ES modules. The Node.js minimum is this package's own, EmailEngine itself needs Node 22.19 or newer.
 
-- **Node.js 20 is the minimum supported version.** Runtime code, tests and tooling must work on Node 20, 22 and 24 (`engines.node` is `>=20.0.0`, `@types/node` stays on the 20.x line).
+- **Node.js 20 is the minimum supported version.** Runtime code, tests and tooling must work on Node 20, 22, 24 and latest (`engines.node` is `>=20.0.0`, `@types/node` stays on the 20.x line).
 - **Everything that reaches runtime must be genuinely CommonJS-loadable.** `require()` of the CommonJS build and of every runtime dependency, transitive ones included, must work with `--no-experimental-require-module`. Node 22+ (and 20.19) can `require()` an ES module by default, which hides an ESM-only dependency until the pkg binary fails. A CommonJS entry that only wraps a dynamic `import()` does not count.
 - **Check:** `npm run test:cjs`. Run it after `npm run update` or any dependency change; CI runs it on Node 22 and 24.
 - Never add or upgrade to an ESM-only dependency. When a dependency's next major is ESM-only, pin the last CommonJS major in `.ncurc.cjs` (`reject`, or a `target` of `minor`/`patch`) with a comment giving the reason.
 
 ## Testing
 
-- Tests use `describe`/`it` from `node:test` and `assert` from `node:assert/strict`. `test/libmime-test.ts` covers the library, `test/package/package-test.ts` loads the built `dist/` through the exports map (including plain `node` CommonJS and ES module consumers), `test/package/types-consumer-test.ts` type-checks consumers against the built declarations (ES modules, CommonJS written against `@types/libmime`, checkJs, node10 resolution).
+- Tests use `describe`/`it` from `node:test` and `assert` from `node:assert/strict`. `test/libmime-test.ts` covers the library, `test/property-test.ts` checks invariants on generated input (with Nodemailer's copy of the encoders as a differential oracle), `test/fuzz-test.ts` feeds hostile input to the parsers and builders (replay a failure in either with the printed seed: `FUZZ_SEED=<n> FUZZ_ITERATIONS=<n>`), `npm run test:mutation` runs mutation testing (slow, not in CI), `test/package/package-test.ts` loads the built `dist/` through the exports map (including plain `node` CommonJS and ES module consumers), `test/package/types-consumer-test.ts` type-checks consumers against the built declarations (ES modules, CommonJS written against `@types/libmime`, checkJs, node10 resolution).
 - `parseHeaderValue`, `decodeWords` and `decodeHeaders` parse untrusted input from email messages: add hostile and malformed input cases there, and a linear-time check (`expectLinear`) for anything that loops over input.
 
 ## Release flow
