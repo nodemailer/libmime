@@ -65,7 +65,7 @@
     },
     "dependencies": {
         "encoding-japanese": "2.5.0",
-        "iconv-lite": "0.7.3",
+        "iconv-lite": "0.7.4",
         "libbase64": "1.4.1",
         "libqp": "3.0.2"
     },
@@ -79,7 +79,7 @@
         "prettier": "3.10.3",
         "tsx": "4.23.16",
         "typescript": "6.0.3",
-        "typescript-eslint": "8.77.0"
+        "typescript-eslint": "8.79.0"
     },
     "engines": {
         "node": ">=20.0.0"
