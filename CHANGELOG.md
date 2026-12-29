@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.6.6](https://github.com/nodemailer/libmime/compare/v5.6.5...v5.6.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* update dependencies ([41bccd2](https://github.com/nodemailer/libmime/commit/41bccd210b94cb992e33ac40ccaf1ec1fc96a888))
+
 ## [5.6.5](https://github.com/nodemailer/libmime/compare/v5.6.4...v5.6.5) (2026-11-15)
 
 
